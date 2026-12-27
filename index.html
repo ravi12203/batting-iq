@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0a0e0c">
+  <meta name="robots" content="noindex">  <!-- pre-launch: keep out of search results -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Batting IQ">
+  <title>Batting Intelligence</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Loading -->
+  <section id="loading" class="screen active">
+    <div class="loading-box">
+      <div class="brand">Batting Intelligence</div>
+      <div class="bar"><div id="load-fill"></div></div>
+      <div id="load-text" class="muted">Loading the bowler…</div>
+    </div>
+  </section>
+
+  <!-- Home -->
+  <section id="home" class="screen">
+    <div class="home-wrap">
+      <header class="home-head">
+        <div>
+          <div class="brand">Batting Intelligence</div>
+          <h1>Read the length before it pitches.</h1>
+        </div>
+        <div class="head-right">
+        <button id="look-btn" class="btn ghost look-btn" aria-label="Match look"><span id="look-swatch" class="swatch"></span><span id="look-name">Test whites</span></button>
+        <div class="tabs" role="tablist">
+          <button class="tab on" data-tab="play" role="tab">🏏 PLAY</button>
+          <button class="tab" data-tab="train" role="tab">🎯 TRAIN</button>
+        </div>
+        </div>
+      </header>
+
+      <div id="tab-play" class="tabpanel">
+        <div class="play-cards">
+          <button id="daily" class="play-card daily">
+            <div class="pc-top"><span class="pc-tag">TODAY</span><span id="daily-no" class="pc-no"></span></div>
+            <div class="pc-title">Bowler of the Day</div>
+            <div id="daily-sub" class="pc-sub">6 balls · same for everyone · once a day</div>
+            <div id="daily-row" class="over-row small"></div>
+            <div class="pc-foot"><span id="daily-cta" class="pc-cta">Play ▶</span><span id="daily-streak" class="pc-streak"></span></div>
+          </button>
+          <button id="super" class="play-card super">
+            <div class="pc-top"><span class="pc-tag">GAME</span><span id="super-level" class="pc-no">5 levels · Gully to International</span></div>
+            <div class="pc-title">Super Over</div>
+            <div class="pc-sub">Read the ball, pick your shot, chase the target</div>
+            <div class="shot-legend"><span>⬆ DRIVE</span><span>🛡 DEFEND</span><span>↩ PULL</span></div>
+            <div class="pc-foot"><span class="pc-cta">Play ▶</span><span id="super-record" class="pc-streak"></span></div>
+          </button>
+        </div>
+      </div>
+
+      <div id="tab-train" class="tabpanel hidden">
+        <div class="home-main">
+          <div class="chapter">
+            <div class="chapter-head">
+              <div class="label">Chapter 1 · Length</div>
+              <div class="muted small" id="ch-progress"></div>
+            </div>
+            <div id="tiles" class="tiles"></div>
+          </div>
+          <div class="side">
+            <button id="placement" class="card-btn">
+              <div class="ln">Placement test</div>
+              <div class="lb">Experienced? 12 balls, skip what you already read.</div>
+            </button>
+            <button id="warmup" class="card-btn">
+              <div class="ln">Daily warm-up</div>
+              <div class="lb" id="warmup-lb">6 balls from your levels, real speed.</div>
+            </button>
+            <div class="coming">
+              <div class="label muted">Coming next</div>
+              <div id="coming" class="muted small"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- One level: learn, practise, test -->
+  <section id="level" class="screen">
+    <div class="level-wrap">
+      <div class="level-head">
+        <button id="level-back" class="btn ghost back" aria-label="Back">←</button>
+        <div>
+          <div class="brand" id="lv-kicker"></div>
+          <div class="v-title" id="lv-name"></div>
+          <div class="muted small" id="lv-flight"></div>
+        </div>
+        <div class="stars big" id="lv-stars"></div>
+      </div>
+      <div class="steps">
+        <button class="step" id="st-learn"><span class="num">1</span><span><div class="ln">Learn</div><div class="lb" id="st-learn-lb"></div></span><span class="st" id="st-learn-st"></span></button>
+        <button class="step" id="st-practice"><span class="num">2</span><span><div class="ln">Practise</div><div class="lb">½ speed · picture freezes at the cut · ball path shown</div></span><span class="st" id="st-practice-st"></span></button>
+        <button class="step" id="st-test"><span class="num">3</span><span><div class="ln">Test</div><div class="lb">Real speed · screen goes dark · 5 of 6 to pass</div></span><span class="st" id="st-test-st"></span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Facing a ball -->
+  <section id="play" class="screen">
+    <div id="stage">
+      <video id="video" playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback></video>
+      <canvas id="ball"></canvas>
+      <!-- batter's helmet: peak shadow at the top, grille at the bottom, soft and out of focus -->
+      <svg id="helmet" class="helmet" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="hpeak" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#05070a" stop-opacity="0.96"/>
+            <stop offset="0.7" stop-color="#0b1018" stop-opacity="0.85"/>
+            <stop offset="1" stop-color="#0b1018" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="hbar" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#8f969c"/>
+            <stop offset="0.45" stop-color="#3c4349"/>
+            <stop offset="1" stop-color="#15191d"/>
+          </linearGradient>
+          <radialGradient id="hshell" cx="0.5" cy="0.45" r="0.75">
+            <stop offset="0.72" stop-color="#000" stop-opacity="0"/>
+            <stop offset="1" stop-color="#000" stop-opacity="0.75"/>
+          </radialGradient>
+        </defs>
+        <rect width="1600" height="900" fill="url(#hshell)"/>
+        <path d="M0,0 H1600 V58 Q800,118 0,58 Z" fill="url(#hpeak)"/>
+        <path d="M0,0 H1600 V30 Q800,72 0,30 Z" fill="#05070a" opacity="0.9"/>
+        <path d="M-40,812 Q800,770 1640,812" stroke="url(#hbar)" stroke-width="20" fill="none" stroke-linecap="round"/>
+        <path d="M-40,884 Q800,846 1640,884" stroke="url(#hbar)" stroke-width="22" fill="none" stroke-linecap="round"/>
+        <path d="M735,790 L722,920 M865,790 L878,920" stroke="url(#hbar)" stroke-width="18" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div id="ready" class="overlay">
+      <div id="ready-count" class="ready-count">Ball 1 of 6</div>
+      <button id="face" class="btn primary big">Tap to face</button>
+      <div id="ready-hint" class="ready-hint">Eyes on the bowler’s hand</div>
+      <div class="toggles">
+        <button id="sound-toggle" class="btn ghost helmet-btn" aria-label="Sound">🔊 Sound: on</button>
+        <button id="helmet-toggle" class="btn ghost helmet-btn" aria-label="Helmet view">🪖 Helmet: on</button>
+      </div>
+    </div>
+    <div id="answer" class="overlay dark">
+      <div class="ask">Where will it pitch?</div>
+      <div id="calls" class="calls"></div>
+    </div>
+    <div id="shots" class="overlay dark">
+      <div id="so-board" class="so-board"></div>
+      <div class="ask">Pick your shot</div>
+      <div class="calls">
+        <button class="call shot full" data-shot="drive"><span class="si">⬆</span><span>DRIVE</span><small>full ball</small></button>
+        <button class="call shot good" data-shot="defend"><span class="si">🛡</span><span>DEFEND</span><small>good length</small></button>
+        <button class="call shot short" data-shot="pull"><span class="si">↩</span><span>PULL</span><small>short ball</small></button>
+      </div>
+      <div class="timer"><div id="timer-quick"></div><div id="timer-fill"></div></div>
+      <div class="muted small">⚡ Right shot inside the gold part = +2 runs</div>
+    </div>
+    <div id="outcome" class="overlay dark">
+      <div id="oc-big" class="oc-big"></div>
+      <div id="oc-why" class="oc-why"></div>
+      <div id="oc-board" class="so-board"></div>
+      <button id="oc-next" class="btn primary big">Next ball ▶</button>
+    </div>
+    <div id="demo" class="overlay demo">
+      <div class="demo-card">
+        <div class="demo-title" id="demo-title"></div>
+        <div class="muted small" id="demo-text"></div>
+        <div class="actions">
+          <button id="demo-again" class="btn ghost">Watch again</button>
+          <button id="demo-next" class="btn primary">Practise</button>
+        </div>
+      </div>
+    </div>
+    <div id="replay-tag" class="replay-tag"></div>
+    <div id="fx" class="fx" aria-hidden="true"></div>
+    <button id="quit" class="btn ghost back-btn" aria-label="Back">← Back</button>
+  </section>
+
+  <!-- After each ball -->
+  <section id="reveal" class="screen">
+    <div class="reveal-wrap">
+      <div class="verdict">
+        <button id="reveal-back" class="btn ghost back-inline" aria-label="Back">←</button>
+        <div id="v-mark" class="v-mark"></div>
+        <div class="v-pills">
+          <span id="v-actual" class="pill big"></span>
+          <span class="v-you"><span class="muted">You</span> <span id="v-answer" class="pill"></span></span>
+        </div>
+        <div id="v-ball" class="v-ball muted"></div>
+      </div>
+      <div class="reveal-body">
+        <figure class="compare">
+          <canvas id="compare"></canvas>
+        </figure>
+        <div class="map-wrap">
+          <div id="map" class="map"></div>
+          <button id="details" class="btn ghost tiny" aria-label="Coach details">📊</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="replay" class="btn ghost">⟲ ¼×</button>
+        <button id="next" class="btn primary">Next ball ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- End of a set -->
+  <section id="summary" class="screen">
+    <div class="summary-wrap">
+      <div class="sum-grid">
+        <div class="sum-left">
+          <div class="score"><span id="s-score">0</span><span class="of">/ 6</span></div>
+          <div id="s-over" class="over-row"></div>
+          <div id="s-level" class="muted small"></div>
+          <div id="s-pass" class="pass"></div>
+          <div id="s-break" class="breakdown"></div>
+          <div id="s-note" class="note muted"></div>
+          <div id="s-actions" class="actions left"></div>
+        </div>
+        <div id="s-strip" class="sum-map"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Match look: kit, ball and sightscreen -->
+  <section id="looks" class="screen">
+    <div class="level-wrap wide">
+      <div class="level-head">
+        <button id="looks-back" class="btn ghost back" aria-label="Back">←</button>
+        <div>
+          <div class="brand">Match look</div>
+          <div class="v-title">Pick the bowler's kit and the ball</div>
+          <div class="muted small">White balls come with black sightscreens, like real white-ball cricket</div>
+        </div>
+      </div>
+      <div id="look-cards" class="tiles five"></div>
+      <div id="look-loading" class="muted small"></div>
+    </div>
+  </section>
+
+  <!-- Super Over career ladder -->
+  <section id="so-levels" class="screen">
+    <div class="level-wrap wide">
+      <div class="level-head">
+        <button id="so-back" class="btn ghost back" aria-label="Back">←</button>
+        <div>
+          <div class="brand">Super Over</div>
+          <div class="v-title">Pick your level</div>
+          <div class="muted small">Win a level to unlock the next · ★ win · ★★ no wicket lost · ★★★ no wicket and 2+ balls to spare</div>
+        </div>
+      </div>
+      <div id="so-tiles" class="tiles five"></div>
+      <div class="label" style="margin-top:6px">Challenges <span class="muted">· special overs</span></div>
+      <div id="so-challenges" class="tiles five"></div>
+    </div>
+  </section>
+
+  <!-- Result of a Play game (Bowler of the Day / Super Over) -->
+  <section id="game-result" class="screen">
+    <div class="gr-wrap">
+      <div id="gr-kicker" class="brand"></div>
+      <div id="gr-big" class="gr-big"></div>
+      <div id="gr-row" class="over-row big"></div>
+      <div id="gr-stars" class="gr-stars"></div>
+      <div id="gr-sub" class="gr-sub"></div>
+      <div class="actions center">
+        <button id="gr-whatsapp" class="btn wa">WhatsApp</button>
+        <button id="gr-share" class="btn ghost">Share</button>
+      </div>
+      <div class="actions center">
+        <button id="gr-home" class="btn ghost">Home</button>
+        <button id="gr-again" class="btn primary">Play again</button>
+      </div>
+      <div id="gr-best" class="gr-best"></div>
+      <div id="gr-toast" class="toast"></div>
+    </div>
+    <div id="confetti" class="confetti" aria-hidden="true"></div>
+  </section>
+
+  <div id="rotate" class="rotate">
+    <div class="rot-icon">⟳</div>
+    <div>Turn your phone sideways</div>
+    <div class="muted small">The batter’s view is landscape</div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
