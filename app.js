@@ -1,7 +1,7 @@
 import { CONFIG } from "./config.js";
 import { makeCamera, makeDelivery, solve, sibling, drawBall, drawTrail, ballOnCanvas, seededRandom, setBallColour, BALL_COLOURS } from "./ball.js";
 import { pitchMapSVG, pitchViewSVG, overPitchSVG, zoneIconSVG } from "./pitchmap.js";
-import { play, unlockAudio, setSound } from "./sounds.js";
+import { play, unlockAudio, setSound, say } from "./sounds.js";
 import { installKind, installHTML } from "./install.js";
 import { themeFor, nextMode, THEME_ICON, THEME_NAME } from "./theme.js";
 import { shotOutcome, RIGHT_SHOT, superOverStars, testStars, dateKey, dayNumber as dayNo, dailyStreak as streakOf, dailyCalls } from "./game.js";
@@ -956,6 +956,26 @@ $("#shots").addEventListener("click", (e) => {
 const OUT_WHY = { "full:pull": "Bowled! Too full to pull.", "full:drive": "Edged to the keeper.", "good:drive": "Edged and caught!",
   "good:pull": "Top edge, caught!", "short:drive": "Top edge, caught!", "short:defend": "Gloved to the keeper.", "short:pull": "Top edge, caught at fine leg." };
 const SHOT_NAME = { drive: "DRIVE", defend: "DEFEND", pull: "PULL" };
+// commentator lines (short, everyday cricket words); out lines follow how the ball got you out
+const pickLine = (lines) => lines[Math.floor(Math.random() * lines.length)];
+const CALL_LINES = {
+  six: ["Six!", "That's huge! Six!", "Into the stands! Six!", "Maximum!", "Out of the ground! Six!"],
+  four: ["Four!", "Cracking shot! Four!", "Races away for four!", "Beautiful timing, four!", "Finds the gap, four!"],
+  lucky6: ["Six! Lucky one!", "Got away with that! Six!"],
+  lucky4: ["Four, but lucky!", "Off the edge, and it runs away for four!"],
+  bowled: ["Bowled him!", "Gone! Clean bowled!", "Timber!"],
+  caught: ["Up in the air, and taken!", "Edged, and caught!", "Gone! Caught!"],
+  gloved: ["Gloved behind! Gone!", "Caught behind!"],
+  won: ["What a chase! Won it!", "Done it! What a finish!", "Brilliant batting, that's the win!"],
+  lost: ["Just short.", "Not today. So close.", "Fell short of the target."],
+};
+function commentate(res, call, shot, lucky) {
+  if (res === "W") {
+    const why = OUT_WHY[`${call}:${shot}`] ?? "";
+    say(pickLine(/Bowled/.test(why) ? CALL_LINES.bowled : /Gloved/.test(why) ? CALL_LINES.gloved : CALL_LINES.caught), { delayMs: 350, pitch: 0.95 });
+  } else if (res === 6) say(pickLine(lucky ? CALL_LINES.lucky6 : CALL_LINES.six), { delayMs: 250 });
+  else if (res === 4) say(pickLine(lucky ? CALL_LINES.lucky4 : CALL_LINES.four), { delayMs: 250 });
+}
 function playShot(shot) {
   if (!$("#shots").classList.contains("show")) return;
   const took = performance.now() - timerStart;
@@ -970,6 +990,7 @@ function playShot(shot) {
   $("#oc-big").textContent = res === "W" ? "OUT!" : res === 6 ? "SIX!" : res === 4 ? "FOUR!" : res === 0 ? "Dot ball" : `${res} run${res > 1 ? "s" : ""}`;
   $("#oc-big").className = `oc-big ${res === "W" ? "miss" : res >= 4 ? "ok" : "mid"}`;
   celebrate(res === "W" ? "out" : res === 6 ? "six" : res === 4 ? "four" : null);
+  commentate(res, call, shot, lucky);
   $("#oc-why").innerHTML = (quick ? `<div class="oc-early">⚡ Quick read: clean hit</div>` : "") +
     (lucky ? `<div class="oc-lucky">🍀 Lucky! Wrong shot</div>` : "") +
     (res === "W" ? `${OUT_WHY[`${call}:${shot}`] ?? "Out!"} ` : !shot ? "Too late! " : "") +
@@ -996,6 +1017,7 @@ const chip = (r) => `<span class="chip ${r === "W" ? "w" : r >= 4 ? "b" : ""}">$
 function showSuperResult() {
   const so = S.so, spec = so.spec, won = so.runs >= so.target;
   play(won ? "win" : "lose");
+  say(pickLine(won ? CALL_LINES.won : CALL_LINES.lost), { delayMs: 400 });
   if (won) confetti();
   const used = so.log.length, left = spec.balls - used;
   const stars = superOverStars(won, so.wkts, left);
