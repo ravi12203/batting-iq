@@ -403,7 +403,7 @@ async function faceBall(mode) {
   layout();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  video.muted = speed < 1;
+  video.muted = speed < 1 || !store.get("sound", true);   // Sound: off silences the bowler video too
   video.playbackRate = speed;
   video.defaultPlaybackRate = speed;
   const start = mode === "live" ? 0 : Math.max(0, S.cam.releaseTime - (mode === "lesson" ? 1.2 : 0.75));
@@ -1087,6 +1087,7 @@ function applySound() {
   const on = store.get("sound", true);
   setSound(on);
   $("#sound-toggle").textContent = `${on ? "🔊" : "🔇"} Sound: ${on ? "on" : "off"}`;
+  if (!on) video.muted = true;
 }
 $("#sound-toggle").addEventListener("click", (e) => { e.stopPropagation(); unlockAudio(); store.set("sound", !store.get("sound", true)); applySound(); });
 addEventListener("pointerdown", unlockAudio, { passive: true });
