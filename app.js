@@ -316,8 +316,8 @@ function begin(session, balls) {
 
 function goImmersive() {
   const touch = matchMedia("(pointer: coarse)").matches;
-  const standalone = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
-  if (touch && !standalone && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+  // Home Screen and iPhone-app copies are already full screen; asking again crashes the iPhone app.
+  if (touch && !isStandalone() && document.documentElement.requestFullscreen && !document.fullscreenElement) {
     document.documentElement.requestFullscreen({ navigationUI: "hide" })
       .then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
   }
