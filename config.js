@@ -5,6 +5,7 @@ const CLOSE_BANDS = { full: [4.9, 5.8], good: [6.2, 7.8], short: [8.2, 9.2] };
 const ALL = ["short", "good", "full"];
 
 export const CONFIG = {
+  publicUrl: "https://ravi12203.github.io/batting-iq/",   // shared links point here (the iPhone app has no web address)
   appName: "Batting Intelligence",
   ballsPerSet: 6,
   passScore: 5,                       // test: 5/6 = ★, 6/6 = ★★, 6/6 and quick answers = ★★★

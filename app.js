@@ -76,7 +76,8 @@ $("#theme-btn").addEventListener("click", () => { store.set("theme", nextMode(st
 
 // ------------------------------------------------------------------ full-screen install guide
 let installPrompt = null;                           // Chrome's install prompt, kept for our own button
-const isStandalone = () => navigator.standalone === true || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
+const isNativeApp = () => !!window.Capacitor?.isNativePlatform?.();   // the App Store / TestFlight build
+const isStandalone = () => isNativeApp() || navigator.standalone === true || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
 function renderInstall() {
   const kind = store.get("installHint", "on") === "off" ? null
     : installKind({ ua: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, standalone: isStandalone(), canPrompt: !!installPrompt });
@@ -124,7 +125,7 @@ async function boot() {
     await loadLook(currentLook(), (f) => { $("#load-fill").style.width = `${Math.round(f * 100)}%`; });
   } catch (e) {
     $("#load-text").textContent = "Couldn’t load the bowler. Check your connection and reload.";
-    console.error(e);
+    console.error("load failed:", e?.message ?? String(e), video.error ? `video error ${video.error.code}` : "");
     return;
   }
   goHome();
@@ -190,7 +191,9 @@ $("#look-cards").addEventListener("click", async (e) => {
 
 async function fetchWithProgress(url, onProgress) {
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: ${res.status}`);
+  // The iPhone app's file server answers video without an HTTP status (0); the data is all there.
+  const ok = res.ok || (res.status === 0 && !/^https?:$/.test(location.protocol));
+  if (!ok) throw new Error(`${url}: ${res.status}`);
   const total = +res.headers.get("content-length") || 0;
   if (!res.body || !total) { onProgress(1); return res.blob(); }
   const reader = res.body.getReader();
@@ -774,7 +777,7 @@ addEventListener("keydown", (e) => {
 const todayKey = () => dateKey();
 const dayNumber = (key) => dayNo(key, CONFIG.daily.launch);
 const dailyStreak = () => streakOf(store.get("daily", {}), todayKey());
-const shareUrl = () => location.origin + location.pathname;
+const shareUrl = () => (/^https?:$/.test(location.protocol) ? location.origin + location.pathname : CONFIG.publicUrl);
 const circles = (bools) => bools.map((ok) => `<span class="ob ${ok ? "ok" : "miss"}">${ok ? "✓" : "✕"}</span>`).join("");
 
 // ---- tabs
