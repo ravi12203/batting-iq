@@ -2,6 +2,7 @@ import { CONFIG } from "./config.js";
 import { makeCamera, makeDelivery, solve, sibling, drawBall, drawTrail, ballOnCanvas, seededRandom, setBallColour, BALL_COLOURS } from "./ball.js";
 import { pitchMapSVG, pitchViewSVG, overPitchSVG, zoneIconSVG } from "./pitchmap.js";
 import { play, unlockAudio, setSound } from "./sounds.js";
+import { installKind, installHTML } from "./install.js";
 import { shotOutcome, superOverStars, testStars, dateKey, dayNumber as dayNo, dailyStreak as streakOf, dailyCalls } from "./game.js";
 
 const $ = (s) => document.querySelector(s);
@@ -54,8 +55,33 @@ function show(id) {
 }
 function overlay(id, on) { $(id).classList.toggle("show", on); }
 
+// ------------------------------------------------------------------ full-screen install guide
+let installPrompt = null;                           // Chrome's install prompt, kept for our own button
+const isStandalone = () => navigator.standalone === true || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
+function renderInstall() {
+  const kind = store.get("installHint", "on") === "off" ? null
+    : installKind({ ua: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, standalone: isStandalone(), canPrompt: !!installPrompt });
+  for (const el of document.querySelectorAll(".install")) {
+    el.innerHTML = kind ? installHTML(kind) : "";
+    el.classList.toggle("hidden", !kind);
+  }
+}
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; renderInstall(); });
+window.addEventListener("appinstalled", () => { installPrompt = null; store.set("installHint", "off"); renderInstall(); });
+document.addEventListener("click", async (e) => {
+  if (e.target.closest("[data-install-x]")) { store.set("installHint", "off"); renderInstall(); return; }
+  if (e.target.closest("[data-install]") && installPrompt) {
+    const p = installPrompt;
+    installPrompt = null;                           // a prompt can only be used once
+    p.prompt();
+    if ((await p.userChoice.catch(() => null))?.outcome === "accepted") store.set("installHint", "off");
+    renderInstall();
+  }
+});
+
 // ------------------------------------------------------------------ boot
 async function boot() {
+  renderInstall();
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
