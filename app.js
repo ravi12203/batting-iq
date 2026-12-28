@@ -98,11 +98,26 @@ document.addEventListener("click", async (e) => {
   }
 });
 
+// ------------------------------------------------------------------ updates
+// A new version downloads in the background (sw.js). Show it as soon as it is ready instead of on the
+// next launch: reload at once on the loading/home screen, otherwise the next time the player comes home.
+let updatePending = false;
+const onSafeScreen = () => ["loading", "home"].some((id) => $(`#${id}`).classList.contains("active"));
+function applyUpdateIfSafe() { if (updatePending && onSafeScreen()) { updatePending = false; location.reload(); } }
+function watchForUpdates() {
+  const hadVersion = !!navigator.serviceWorker.controller;          // first install is not an update
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadVersion) { updatePending = true; applyUpdateIfSafe(); } });
+  document.addEventListener("visibilitychange", () => {             // home-screen apps resume for days without relaunching
+    if (document.visibilityState === "visible") navigator.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => {});
+  });
+}
+
 // ------------------------------------------------------------------ boot
 async function boot() {
   applyTheme();
   renderInstall();
   if ("serviceWorker" in navigator && location.protocol === "https:") {
+    watchForUpdates();
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
   try {
@@ -190,7 +205,7 @@ async function fetchWithProgress(url, onProgress) {
 }
 
 // ------------------------------------------------------------------ home
-function goHome() { stopLoop(); video.pause(); renderHome(); renderPlay(); show("home"); }
+function goHome() { stopLoop(); video.pause(); renderHome(); renderPlay(); show("home"); applyUpdateIfSafe(); }
 
 function renderHome() {
   const p = progress();
