@@ -1034,22 +1034,33 @@ function showSuperResult() {
   show("game-result");
 }
 
-// ---- celebrations
+// ---- celebrations (big and wordless: seen at arm's length on a phone)
+const STUMPS_SVG = `<svg class="fx-stumps" viewBox="0 0 120 150" aria-hidden="true">
+  <rect class="stump" x="27" y="34" width="11" height="112" rx="4"/><rect class="stump mid" x="54.5" y="34" width="11" height="112" rx="4"/>
+  <rect class="stump" x="82" y="34" width="11" height="112" rx="4"/>
+  <rect class="bail b1" x="30" y="25" width="30" height="7" rx="3.5"/><rect class="bail b2" x="60" y="25" width="30" height="7" rx="3.5"/></svg>`;
+const BURST = { six: ["#f3c969", "#ffe08a", "#ffffff", "#f1b44d", "#7fd892"], four: ["#4cc2d8", "#a6e6f2", "#ffffff", "#7fd892"] };
+function restartAnim(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 function celebrate(kind) {
   const fx = $("#fx");
+  fx.innerHTML = "";
+  $("#outcome .fx-stumps")?.remove();
+  restartAnim($("#oc-big"), "pop");
   if (!kind) return;
-  const el = document.createElement("div");
-  el.className = `fx-${kind}`;
-  fx.append(el);
-  setTimeout(() => el.remove(), 1400);
-  if (kind === "out") { $("#oc-big").classList.add("shake"); }
+  if (kind === "six" || kind === "four") {
+    fx.insertAdjacentHTML("beforeend", `<div class="fx-glow ${kind}"></div><div class="fx-ball ${kind}"></div><div class="confetti"></div>`);
+    confetti(fx.lastElementChild, BURST[kind], kind === "six" ? 70 : 34, false);
+  } else if (kind === "out") {
+    fx.insertAdjacentHTML("beforeend", `<div class="fx-out"></div>`);
+    $("#outcome").insertAdjacentHTML("afterbegin", STUMPS_SVG);      // above the headline, not over it
+    restartAnim($("#outcome"), "shake");
+  }
+  setTimeout(() => { if (fx.firstElementChild) fx.innerHTML = ""; }, 2400);
   try { navigator.vibrate?.(kind === "out" ? [180] : kind === "six" ? [40, 60, 40] : [40]); } catch {}
 }
-function confetti() {
-  const box = $("#confetti");
+function confetti(box = $("#confetti"), colors = ["#f3c969", "#7fd892", "#4cc2d8", "#ef6a5a", "#ffffff", "#f1b44d"], count = 80, buzz = true) {
   box.innerHTML = "";
-  const colors = ["#f3c969", "#7fd892", "#4cc2d8", "#ef6a5a", "#ffffff", "#f1b44d"];
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < count; i++) {
     const p = document.createElement("i");
     p.style.left = `${Math.random() * 100}%`;
     p.style.background = colors[i % colors.length];
@@ -1059,7 +1070,7 @@ function confetti() {
     box.append(p);
   }
   setTimeout(() => (box.innerHTML = ""), 3600);
-  try { navigator.vibrate?.([60, 80, 60, 80, 120]); } catch {}
+  if (buzz) try { navigator.vibrate?.([60, 80, 60, 80, 120]); } catch {}
 }
 
 // ---- sharing

@@ -315,7 +315,7 @@ h1 { font-size: clamp(22px, 3.4vw, 38px); line-height: 1.08; margin: 6px 0 0; le
 .fx-four { left: 40%; bottom: 10%; animation: four 1s cubic-bezier(.3,.6,.4,1) forwards; }
 @keyframes six { 0% { transform: translate(0,0) scale(1.4); opacity: 1; } 60% { transform: translate(28vw,-70vh) scale(.6); opacity: 1; } 100% { transform: translate(44vw,-110vh) scale(.3); opacity: 0; } }
 @keyframes four { 0% { transform: translate(0,0) scale(1.2); opacity: 1; } 100% { transform: translate(70vw,4vh) scale(.5); opacity: 0; } }
-.fx-out { position: absolute; inset: 0; background: rgba(216,74,58,.35); animation: flash .6s ease-out forwards; }
+.fx-out { position: absolute; inset: 0; background: rgba(216,74,58,.5); animation: flash .8s ease-out forwards; }
 @keyframes flash { from { opacity: 1; } to { opacity: 0; } }
 .shake { animation: shake .45s; }
 @keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-12px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-7px); } 80% { transform: translateX(4px); } }
@@ -409,3 +409,29 @@ html.day .install .inst-go span { color: #c9d6ce; }
 .foot-links { align-self: center; display: flex; gap: 6px; }
 .foot-link { font-size: 12.5px; color: var(--muted); text-decoration: none; padding: 6px 10px; }
 .foot-link:active { color: var(--text); }
+
+/* ---------- bigger celebrations: headline pop, ball out of the ground, glow, burst; stumps for an out */
+.oc-big.pop { animation: pop .55s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes pop { 0% { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+.fx-glow { position: absolute; left: 50%; top: 42%; width: 130vmin; height: 130vmin; border-radius: 50%;
+  transform: translate(-50%, -50%) scale(.2); opacity: 0; animation: glow 1.3s ease-out forwards; }
+.fx-glow.six { background: radial-gradient(circle, rgba(243, 201, 105, .75) 0%, rgba(243, 201, 105, 0) 60%); }
+.fx-glow.four { background: radial-gradient(circle, rgba(76, 194, 216, .6) 0%, rgba(76, 194, 216, 0) 60%); }
+@keyframes glow { 25% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.15); } }
+.fx-ball { position: absolute; width: 9vmin; height: 9vmin; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ec8468, #a8231d 55%, #4a0a08); box-shadow: 0 0 22px rgba(255, 255, 255, .35); }
+.fx-ball.six { left: 46%; bottom: 4%; animation: six-out 1.5s cubic-bezier(.15, .7, .35, 1) forwards; }
+@keyframes six-out { 0% { transform: translate(0, 0) scale(1.7); } 100% { transform: translate(28vw, -125vh) scale(.22); } }
+.fx-ball.four { left: 44%; bottom: 9%; animation: four-run 1.2s cubic-bezier(.3, .6, .4, 1) forwards; }
+@keyframes four-run { 0% { transform: translate(0, 0) scale(1.35); } 30% { transform: translate(17vw, -4vh) scale(1.15); }
+  55% { transform: translate(33vw, 1vh) scale(1); } 100% { transform: translate(72vw, -2vh) scale(.8); opacity: .25; } }
+.fx-stumps { width: min(15vmin, 92px); height: auto; flex: none; overflow: visible; margin-bottom: -6px; }
+.fx-stumps .stump { fill: #f3e3b5; }
+.fx-stumps .bail { fill: #f3e3b5; }
+.fx-stumps .mid { transform-box: fill-box; transform-origin: 50% 100%; animation: knock .5s .05s cubic-bezier(.2, .8, .3, 1) forwards; }
+.fx-stumps .b1 { transform-box: fill-box; transform-origin: center; animation: bail1 1s cubic-bezier(.2, .7, .4, 1) forwards; }
+.fx-stumps .b2 { transform-box: fill-box; transform-origin: center; animation: bail2 1s cubic-bezier(.2, .7, .4, 1) forwards; }
+@keyframes knock { to { transform: rotate(-22deg); } }
+@keyframes bail1 { to { transform: translate(-70px, -60px) rotate(-260deg); opacity: .9; } }
+@keyframes bail2 { to { transform: translate(75px, -50px) rotate(240deg); opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .fx-ball, .fx-glow, .fx-stumps .mid, .fx-stumps .b1, .fx-stumps .b2, .oc-big.pop, #outcome.shake { animation-duration: .01s; } }
