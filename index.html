@@ -10,6 +10,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Batting IQ">
   <title>Batting Intelligence</title>
+  <!-- first paint in the right menu colours (same rule as theme.js themeFor) -->
+  <script>try{var m=JSON.parse(localStorage.getItem("bi.theme"))||"auto",n=m==="night"||(m!=="day"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.add(n?"night":"day")}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -34,6 +36,7 @@
           <h1>Read the length before it pitches.</h1>
         </div>
         <div class="head-right">
+        <button id="theme-btn" class="btn ghost theme-btn" aria-label="Colours"></button>
         <button id="look-btn" class="btn ghost look-btn" aria-label="Match look"><span id="look-swatch" class="swatch"></span><span id="look-name">Test whites</span></button>
         <div class="tabs" role="tablist">
           <button class="tab on" data-tab="play" role="tab">🏏 PLAY</button>

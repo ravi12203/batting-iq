@@ -3,6 +3,7 @@ import { makeCamera, makeDelivery, solve, sibling, drawBall, drawTrail, ballOnCa
 import { pitchMapSVG, pitchViewSVG, overPitchSVG, zoneIconSVG } from "./pitchmap.js";
 import { play, unlockAudio, setSound } from "./sounds.js";
 import { installKind, installHTML } from "./install.js";
+import { themeFor, nextMode, THEME_ICON, THEME_NAME } from "./theme.js";
 import { shotOutcome, superOverStars, testStars, dateKey, dayNumber as dayNo, dailyStreak as streakOf, dailyCalls } from "./game.js";
 
 const $ = (s) => document.querySelector(s);
@@ -55,6 +56,24 @@ function show(id) {
 }
 function overlay(id, on) { $(id).classList.toggle("show", on); }
 
+// ------------------------------------------------------------------ menu colours (auto / day / night)
+const phoneDark = matchMedia("(prefers-color-scheme: dark)");
+function applyTheme() {
+  const saved = store.get("theme", "auto");
+  const mode = THEME_ICON[saved] ? saved : "auto";
+  const theme = themeFor(mode, phoneDark.matches);
+  document.documentElement.classList.toggle("day", theme === "day");
+  document.documentElement.classList.toggle("night", theme === "night");
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", theme === "day" ? "#f4f0e6" : "#0f2e20");
+  const b = $("#theme-btn");
+  b.innerHTML = THEME_ICON[mode];
+  b.dataset.mode = mode;
+  b.title = THEME_NAME[mode];
+  b.setAttribute("aria-label", THEME_NAME[mode]);
+}
+phoneDark.addEventListener("change", applyTheme);
+$("#theme-btn").addEventListener("click", () => { store.set("theme", nextMode(store.get("theme", "auto"))); applyTheme(); });
+
 // ------------------------------------------------------------------ full-screen install guide
 let installPrompt = null;                           // Chrome's install prompt, kept for our own button
 const isStandalone = () => navigator.standalone === true || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
@@ -81,6 +100,7 @@ document.addEventListener("click", async (e) => {
 
 // ------------------------------------------------------------------ boot
 async function boot() {
+  applyTheme();
   renderInstall();
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     navigator.serviceWorker.register("sw.js").catch(() => {});
