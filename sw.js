@@ -2,7 +2,7 @@
 // camera/poster files are cached on install; another look's videos are cached the
 // first time that look is chosen (so installing doesn't pull ~11 MB of kits).
 // Only this app's caches ("bi-…") are cleared on update: on github.io other sites share the origin.
-const VERSION = "bi-v0.8.3";
+const VERSION = "bi-v0.8.4";
 const LOOKS = ["blue", "green", "yellow"];
 const FILES = [
   "./", "index.html", "privacy.html", "support.html", "styles.css", "app.js", "ball.js", "pitchmap.js", "config.js", "sounds.js", "game.js", "install.js", "theme.js",

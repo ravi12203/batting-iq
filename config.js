@@ -59,8 +59,12 @@ export const CONFIG = {
       { id: 4, name: "State",         freeze: false, trail: false, flight: 0.12, target: [14, 16], answerSeconds: 2.5 },
       { id: 5, name: "International", freeze: false, trail: false, flight: 0.06, target: [15, 18], answerSeconds: 2.2 },
     ],
-    // right shot within 1 s of the cut = a cleaner hit: never out, never more than 6
-    quickRead: { seconds: 1.0, outcomes: { full: [[6, 50], [4, 50]], good: [[1, 60], [2, 40]], short: [[6, 60], [4, 40]] } },
+    // right shot within 1 s of the cut = a cleaner hit: never out, more boundaries, but a fielder can still
+    // stop it (so even a perfect read sometimes gives 1 or 2); never more than 6
+    quickRead: { seconds: 1.0, outcomes: {
+      full:  [[6, 35], [4, 45], [2, 15], [1, 5]],
+      good:  [[1, 50], [2, 35], [4, 10], [0, 5]],
+      short: [[6, 45], [4, 35], [2, 12], [1, 8]] } },
     mix: { full: 0.35, good: 0.35, short: 0.30 },
     // named challenges (fictional, no real teams): each tweaks the deliveries
     challenges: [
