@@ -3,11 +3,26 @@
 export const RIGHT_SHOT = { full: "drive", good: "defend", short: "pull" };
 export const DAY_MS = 86400000;
 
-/** Super Over: runs for one ball. so = CONFIG.superOver; tookMs = time to pick after the cut. */
-export function shotOutcome(so, call, shot, tookMs) {
-  const base = shot ? so.outcomes[call][shot] : 0;
-  const bonus = shot === RIGHT_SHOT[call] && tookMs <= so.quickBonus.seconds * 1000 ? so.quickBonus.runs : 0;
-  return { base, bonus, res: base === "W" ? "W" : base + bonus };
+/** Pick a value from [[value, weight], ...]; rng() returns [0, 1). */
+export function pickWeighted(table, rng = Math.random) {
+  const total = table.reduce((sum, [, w]) => sum + w, 0);
+  let r = rng() * total;
+  for (const [value, w] of table) { r -= w; if (r < 0) return value; }
+  return table[table.length - 1][0];
+}
+
+/**
+ * Super Over: what one ball produces. so = CONFIG.superOver; tookMs = time to pick after the cut.
+ * The right shot usually scores and is safe; a wrong one is usually punished, sometimes lucky.
+ * A quick right shot (within so.quickRead.seconds) is a cleaner hit: never out, never more than 6.
+ * Returns { res: runs or "W", right, quick, lucky } (lucky = wrong shot that still went for 4 or 6).
+ */
+export function shotOutcome(so, call, shot, tookMs, rng = Math.random) {
+  if (!shot) return { res: 0, right: false, quick: false, lucky: false };          // too late: the ball goes by
+  const right = shot === RIGHT_SHOT[call];
+  const quick = right && tookMs <= so.quickRead.seconds * 1000;
+  const res = pickWeighted(quick ? so.quickRead.outcomes[call] : so.outcomes[call][shot], rng);
+  return { res, right, quick, lucky: !right && res !== "W" && res >= 4 };
 }
 
 /** Super Over stars: ★ win, ★★ no wicket lost, ★★★ no wicket and 2+ balls to spare. */

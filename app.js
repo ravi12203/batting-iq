@@ -4,7 +4,7 @@ import { pitchMapSVG, pitchViewSVG, overPitchSVG, zoneIconSVG } from "./pitchmap
 import { play, unlockAudio, setSound } from "./sounds.js";
 import { installKind, installHTML } from "./install.js";
 import { themeFor, nextMode, THEME_ICON, THEME_NAME } from "./theme.js";
-import { shotOutcome, superOverStars, testStars, dateKey, dayNumber as dayNo, dailyStreak as streakOf, dailyCalls } from "./game.js";
+import { shotOutcome, RIGHT_SHOT, superOverStars, testStars, dateKey, dayNumber as dayNo, dailyStreak as streakOf, dailyCalls } from "./game.js";
 
 const $ = (s) => document.querySelector(s);
 const video = $("#video");
@@ -362,8 +362,8 @@ function readyBall() {
     : `${S.session.title} · Ball ${S.idx + 1} of ${S.balls.length}`;
   const ms = Math.round(b.flight * 1000);
   $("#ready-hint").textContent = S.session.kind === "superover"
-    ? (S.session.freeze ? `The picture freezes ${ms} ms after release. Pick the right shot fast for +2 runs.`
-                        : `The screen goes dark ${ms} ms after release. Pick the right shot fast for +2 runs.`)
+    ? (S.session.freeze ? `The picture freezes ${ms} ms after release. Right shot, fast = a cleaner hit.`
+                        : `The screen goes dark ${ms} ms after release. Right shot, fast = a cleaner hit.`)
     : S.session.freeze
     ? `The picture freezes ${ms} ms after release. Then call the length.`
     : `The screen goes dark ${ms} ms after release. Then call the length.`;
@@ -936,7 +936,7 @@ function showShots() {
   $("#so-board").innerHTML = boardText();
   overlay("#shots", true);
   timerStart = performance.now();
-  const total = S.so.spec.answerSeconds * 1000, quick = SO.quickBonus.seconds * 1000;
+  const total = S.so.spec.answerSeconds * 1000, quick = SO.quickRead.seconds * 1000;
   const fill = $("#timer-fill");
   const tick = () => {
     const el = performance.now() - timerStart, f = Math.min(1, el / total);
@@ -953,26 +953,28 @@ $("#shots").addEventListener("click", (e) => {
   if (b) playShot(b.dataset.shot);
 });
 
-const OUT_WHY = { "full:pull": "Bowled!", "good:drive": "Edged and caught!", "short:drive": "Top edge, caught!" };
+const OUT_WHY = { "full:pull": "Bowled! Too full to pull.", "full:drive": "Edged to the keeper.", "good:drive": "Edged and caught!",
+  "good:pull": "Top edge, caught!", "short:drive": "Top edge, caught!", "short:defend": "Gloved to the keeper.", "short:pull": "Top edge, caught at fine leg." };
+const SHOT_NAME = { drive: "DRIVE", defend: "DEFEND", pull: "PULL" };
 function playShot(shot) {
   if (!$("#shots").classList.contains("show")) return;
   const took = performance.now() - timerStart;
   stopTimer();
   overlay("#shots", false);
   const so = S.so, call = S.balls[S.idx].d.call;
-  const { base, bonus, res } = shotOutcome(SO, call, shot, took);
+  const { res, right, quick, lucky } = shotOutcome(SO, call, shot, took);
   so.log.push(res);
   if (res === "W") so.wkts++; else so.runs += res;
-  play(base === "W" ? "out" : base === 6 ? "six" : base === 4 ? "four" : base > 0 ? "runs" : "dot");
-  if (bonus) setTimeout(() => play("early"), 180);
-  const big = base === "W" ? "OUT!" : base === 6 ? "SIX!" : base === 4 ? "FOUR!" : base === 1 ? "1 run" : "Dot ball";
-  $("#oc-big").textContent = big;
-  $("#oc-big").className = `oc-big ${res === "W" ? "miss" : base >= 4 ? "ok" : "mid"}`;
-  celebrate(base === "W" ? "out" : base === 6 ? "six" : base === 4 ? "four" : null);
-  const shotName = { drive: "DRIVE", defend: "DEFEND", pull: "PULL" }[shot];
-  $("#oc-why").innerHTML = (bonus ? `<div class="oc-early">⚡ Quick read +${bonus} runs</div>` : "") +
-    (res === "W" ? `${OUT_WHY[`${call}:${shot}`]} ` : !shot ? "Too late! " : "") +
-    `It was <span class="pill ${call}">${call.toUpperCase()}</span>` + (shot ? ` · you played <b>${shotName}</b>` : "");
+  play(res === "W" ? "out" : res === 6 ? "six" : res === 4 ? "four" : res > 0 ? "runs" : "dot");
+  if (quick) setTimeout(() => play("early"), 180);
+  $("#oc-big").textContent = res === "W" ? "OUT!" : res === 6 ? "SIX!" : res === 4 ? "FOUR!" : res === 0 ? "Dot ball" : `${res} run${res > 1 ? "s" : ""}`;
+  $("#oc-big").className = `oc-big ${res === "W" ? "miss" : res >= 4 ? "ok" : "mid"}`;
+  celebrate(res === "W" ? "out" : res === 6 ? "six" : res === 4 ? "four" : null);
+  $("#oc-why").innerHTML = (quick ? `<div class="oc-early">⚡ Quick read: clean hit</div>` : "") +
+    (lucky ? `<div class="oc-lucky">🍀 Lucky! Wrong shot</div>` : "") +
+    (res === "W" ? `${OUT_WHY[`${call}:${shot}`] ?? "Out!"} ` : !shot ? "Too late! " : "") +
+    `It was <span class="pill ${call}">${call.toUpperCase()}</span>` + (shot ? ` · you played <b>${SHOT_NAME[shot]}</b>` : "") +
+    (!right ? ` · best: <b>${SHOT_NAME[RIGHT_SHOT[call]]}</b>` : "");
   const won = so.runs >= so.target, lost = so.wkts >= so.spec.wickets, last = so.log.length >= so.spec.balls;
   so.over = won || lost || last;
   $("#oc-board").innerHTML = so.over ? "" : boardText();

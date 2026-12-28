@@ -298,6 +298,7 @@ h1 { font-size: clamp(22px, 3.4vw, 38px); line-height: 1.08; margin: 6px 0 0; le
 .eb.full { border-color: var(--full); color: var(--full); } .eb.good { border-color: var(--good); color: var(--good); } .eb.short { border-color: var(--short); color: var(--short); }
 .eb.picked { background: #fff; color: #0a0e0c; transform: scale(1.06); }
 .oc-early { font-size: 18px; font-weight: 800; color: #f3c969; }
+.oc-lucky { font-size: 18px; font-weight: 800; color: #7fd892; }
 
 /* ---------- outcome readability + quick-bonus timer */
 #outcome { background: rgba(0,0,0,.72); }

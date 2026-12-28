@@ -58,7 +58,8 @@ export const CONFIG = {
       { id: 4, name: "State",         freeze: false, trail: false, flight: 0.12, target: [14, 16], answerSeconds: 2.5 },
       { id: 5, name: "International", freeze: false, trail: false, flight: 0.06, target: [15, 18], answerSeconds: 2.2 },
     ],
-    quickBonus: { seconds: 1.0, runs: 2 },     // right shot within 1 s of the cut = +2
+    // right shot within 1 s of the cut = a cleaner hit: never out, never more than 6
+    quickRead: { seconds: 1.0, outcomes: { full: [[6, 50], [4, 50]], good: [[1, 60], [2, 40]], short: [[6, 60], [4, 40]] } },
     mix: { full: 0.35, good: 0.35, short: 0.30 },
     // named challenges (fictional, no real teams): each tweaks the deliveries
     challenges: [
@@ -76,11 +77,19 @@ export const CONFIG = {
       { key: "death", name: "Death over", desc: "18 to win, one wicket, the screen cuts at 120 ms.",
         freeze: false, trail: false, flight: 0.12, answerSeconds: 2.2, target: 18, balls: 6, wickets: 1 },
     ],
-    // runs for each shot against each length ("W" = out)
+    // each shot against each length: [runs or "W" (out), chance %]. The right shot (full→drive, good→defend,
+    // short→pull) usually scores and is safe; a wrong one is usually punished, sometimes lucky (cricket coaching:
+    // pull = back foot, across the line, for short balls; pulling a pitched-up ball risks bowled/LBW).
     outcomes: {
-      full:  { drive: 4,   defend: 1, pull: "W" },
-      good:  { drive: "W", defend: 1, pull: 0 },
-      short: { drive: "W", defend: 0, pull: 6 },
+      full:  { drive:  [[4, 50], [6, 15], [2, 15], [1, 10], [0, 5], ["W", 5]],
+               defend: [[0, 55], [1, 45]],
+               pull:   [["W", 55], [0, 30], [1, 10], [6, 5]] },
+      good:  { drive:  [["W", 35], [0, 30], [1, 15], [2, 10], [4, 10]],
+               defend: [[0, 35], [1, 50], [2, 15]],
+               pull:   [["W", 30], [0, 40], [1, 15], [4, 15]] },
+      short: { drive:  [["W", 40], [0, 35], [1, 10], [4, 15]],
+               defend: [[0, 80], [1, 15], ["W", 5]],
+               pull:   [[4, 45], [6, 35], [1, 10], ["W", 10]] },
     },
   },
   comingNext: ["Line · leave or play", "Swing · in, out or straight", "Pace · stock or slower", "Match · pick the shot"],
