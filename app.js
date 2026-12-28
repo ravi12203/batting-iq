@@ -1,7 +1,7 @@
 import { CONFIG } from "./config.js";
 import { makeCamera, makeDelivery, solve, sibling, drawBall, drawTrail, ballOnCanvas, seededRandom, setBallColour, BALL_COLOURS } from "./ball.js";
 import { pitchMapSVG, pitchViewSVG, overPitchSVG, zoneIconSVG } from "./pitchmap.js";
-import { play, unlockAudio, setSound, say } from "./sounds.js";
+import { play, unlockAudio, setSound, say, setCommentary } from "./sounds.js";
 import { installKind, installHTML } from "./install.js";
 import { themeFor, nextMode, THEME_ICON, THEME_NAME } from "./theme.js";
 import { shotOutcome, RIGHT_SHOT, superOverStars, testStars, dateKey, dayNumber as dayNo, dailyStreak as streakOf, dailyCalls } from "./game.js";
@@ -115,6 +115,7 @@ function watchForUpdates() {
 
 // ------------------------------------------------------------------ boot
 async function boot() {
+  setCommentary(CONFIG.commentary);
   applyTheme();
   renderInstall();
   if ("serviceWorker" in navigator && location.protocol === "https:") {
@@ -970,6 +971,7 @@ const CALL_LINES = {
   lost: ["Just short.", "Not today. So close.", "Fell short of the target."],
 };
 function commentate(res, call, shot, lucky) {
+  if (!CONFIG.commentary) return;
   if (res === "W") {
     const why = OUT_WHY[`${call}:${shot}`] ?? "";
     say(pickLine(/Bowled/.test(why) ? CALL_LINES.bowled : /Gloved/.test(why) ? CALL_LINES.gloved : CALL_LINES.caught), { delayMs: 350, pitch: 0.95 });
@@ -1017,7 +1019,8 @@ const chip = (r) => `<span class="chip ${r === "W" ? "w" : r >= 4 ? "b" : ""}">$
 function showSuperResult() {
   const so = S.so, spec = so.spec, won = so.runs >= so.target;
   play(won ? "win" : "lose");
-  say(pickLine(won ? CALL_LINES.won : CALL_LINES.lost), { delayMs: 400 });
+  if (CONFIG.commentary) say(pickLine(won ? CALL_LINES.won : CALL_LINES.lost), { delayMs: 400 });
+  buzz(won ? "win" : "lose");
   if (won) confetti();
   const used = so.log.length, left = spec.balls - used;
   const stars = superOverStars(won, so.wkts, left);
@@ -1058,6 +1061,15 @@ function showSuperResult() {
   show("game-result");
 }
 
+// ---- vibration: felt even when the phone is on silent. The iPhone app gets native haptics through a
+// message handler (ios/App/App/CapacitorView.swift); Android browsers use navigator.vibrate; others: nothing.
+const BUZZ = { six: [40, 60, 40, 60, 90], four: [40, 60, 60], out: [240], win: [60, 80, 60, 80, 140], lose: [160, 100, 160] };
+function buzz(kind) {
+  const ios = window.webkit?.messageHandlers?.haptic;
+  if (ios) { try { ios.postMessage(kind); } catch {} return; }
+  try { if (BUZZ[kind]) navigator.vibrate?.(BUZZ[kind]); } catch {}
+}
+
 // ---- celebrations (big and wordless: seen at arm's length on a phone)
 const STUMPS_SVG = `<svg class="fx-stumps" viewBox="0 0 120 150" aria-hidden="true">
   <rect class="stump" x="27" y="34" width="11" height="112" rx="4"/><rect class="stump mid" x="54.5" y="34" width="11" height="112" rx="4"/>
@@ -1073,16 +1085,16 @@ function celebrate(kind) {
   if (!kind) return;
   if (kind === "six" || kind === "four") {
     fx.insertAdjacentHTML("beforeend", `<div class="fx-glow ${kind}"></div><div class="fx-ball ${kind}"></div><div class="confetti"></div>`);
-    confetti(fx.lastElementChild, BURST[kind], kind === "six" ? 70 : 34, false);
+    confetti(fx.lastElementChild, BURST[kind], kind === "six" ? 70 : 34);
   } else if (kind === "out") {
     fx.insertAdjacentHTML("beforeend", `<div class="fx-out"></div>`);
     $("#outcome").insertAdjacentHTML("afterbegin", STUMPS_SVG);      // above the headline, not over it
     restartAnim($("#outcome"), "shake");
   }
   setTimeout(() => { if (fx.firstElementChild) fx.innerHTML = ""; }, 2400);
-  try { navigator.vibrate?.(kind === "out" ? [180] : kind === "six" ? [40, 60, 40] : [40]); } catch {}
+  buzz(kind);
 }
-function confetti(box = $("#confetti"), colors = ["#f3c969", "#7fd892", "#4cc2d8", "#ef6a5a", "#ffffff", "#f1b44d"], count = 80, buzz = true) {
+function confetti(box = $("#confetti"), colors = ["#f3c969", "#7fd892", "#4cc2d8", "#ef6a5a", "#ffffff", "#f1b44d"], count = 80) {
   box.innerHTML = "";
   for (let i = 0; i < count; i++) {
     const p = document.createElement("i");
@@ -1094,7 +1106,6 @@ function confetti(box = $("#confetti"), colors = ["#f3c969", "#7fd892", "#4cc2d8
     box.append(p);
   }
   setTimeout(() => (box.innerHTML = ""), 3600);
-  if (buzz) try { navigator.vibrate?.([60, 80, 60, 80, 120]); } catch {}
 }
 
 // ---- sharing

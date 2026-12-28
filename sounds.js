@@ -12,14 +12,15 @@ export function unlockAudio() {
     if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
     if (ac.state === "suspended") ac.resume();
   } catch { ac = null; }
-  if (!speechWarm && "speechSynthesis" in window) {
+  if (speechOn && !speechWarm && "speechSynthesis" in window) {
     speechWarm = true;
     try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch {}
   }
 }
 
 // ---- commentator: the phone's own voice (no recordings). Prefers Indian, then British/Australian English.
-let speechWarm = false, voice = null;
+let speechOn = false, speechWarm = false, voice = null;
+export function setCommentary(on) { speechOn = !!on; }
 function pickVoice() {
   const vs = ("speechSynthesis" in window ? speechSynthesis.getVoices() : []).filter((v) => /^en[-_]/i.test(v.lang));
   const norm = (v) => v.lang.replace("_", "-").toLowerCase();
@@ -33,7 +34,7 @@ function pickVoice() {
 if ("speechSynthesis" in window) speechSynthesis.addEventListener?.("voiceschanged", () => { voice = null; });
 /** Say a short commentary line (respects the Sound switch). */
 export function say(text, { rate = 1.08, pitch = 1.1, delayMs = 0 } = {}) {
-  if (!enabled || !("speechSynthesis" in window)) return;
+  if (!enabled || !speechOn || !("speechSynthesis" in window)) return;
   const go = () => {
     try {
       speechSynthesis.cancel();
