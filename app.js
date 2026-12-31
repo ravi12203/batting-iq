@@ -396,6 +396,15 @@ function leave() {
 $("#quit").addEventListener("click", leave);
 $("#reveal-back").addEventListener("click", leave);
 
+/** The phone's Back button (Android app, MainActivity.java): one screen back, the same as the ← buttons.
+ *  Returns false on the home screen, so Back there leaves the app as usual. */
+window.biBack = () => {
+  const on = document.querySelector(".screen.active")?.id;
+  if (["play", "reveal", "summary", "game-result"].includes(on)) { leave(); return true; }
+  if (["level", "looks", "so-levels"].includes(on)) { goHome(); return true; }
+  return false;
+};
+
 async function faceBall(mode) {
   S.mode = mode;
   const b = S.balls[S.idx];
@@ -1068,11 +1077,13 @@ function showSuperResult() {
 }
 
 // ---- vibration: felt even when the phone is on silent. The iPhone app gets native haptics through a
-// message handler (ios/App/App/CapacitorView.swift); Android browsers use navigator.vibrate; others: nothing.
+// message handler (ios/App/App/CapacitorView.swift), the Android app through window.BIAndroid
+// (android/…/MainActivity.java); Android browsers use navigator.vibrate; others: nothing.
 const BUZZ = { six: [40, 60, 40, 60, 90], four: [40, 60, 60], out: [240], win: [60, 80, 60, 80, 140], lose: [160, 100, 160] };
 function buzz(kind) {
   const ios = window.webkit?.messageHandlers?.haptic;
   if (ios) { try { ios.postMessage(kind); } catch {} return; }
+  if (window.BIAndroid) { try { window.BIAndroid.buzz(kind); } catch {} return; }
   try { if (BUZZ[kind]) navigator.vibrate?.(BUZZ[kind]); } catch {}
 }
 
@@ -1119,7 +1130,8 @@ function toast(msg) { const t = $("#gr-toast"); t.textContent = msg; t.classList
 $("#gr-whatsapp").addEventListener("click", () => window.open(`https://wa.me/?text=${encodeURIComponent(S.shareText)}`, "_blank"));
 $("#gr-share").addEventListener("click", async () => {
   try {
-    if (navigator.share) await navigator.share({ text: S.shareText });
+    if (window.BIAndroid) window.BIAndroid.share(S.shareText);          // Android app: the phone's share sheet
+    else if (navigator.share) await navigator.share({ text: S.shareText });
     else { await navigator.clipboard.writeText(S.shareText); toast("Copied. Paste it anywhere."); }
   } catch {}
 });
