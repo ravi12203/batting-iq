@@ -78,9 +78,11 @@ $("#theme-btn").addEventListener("click", () => { store.set("theme", nextMode(st
 let installPrompt = null;                           // Chrome's install prompt, kept for our own button
 const isNativeApp = () => !!window.Capacitor?.isNativePlatform?.();   // the App Store / TestFlight build
 const isStandalone = () => isNativeApp() || navigator.standalone === true || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
+const hintKey = (kind) => (kind === "appstore" ? "storeHint" : "installHint");   // ✕ on the App Store button is remembered apart
 function renderInstall() {
-  const kind = store.get("installHint", "on") === "off" ? null
-    : installKind({ ua: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, standalone: isStandalone(), canPrompt: !!installPrompt });
+  const offer = installKind({ ua: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, native: isNativeApp(),
+    standalone: isStandalone(), canPrompt: !!installPrompt });
+  const kind = store.get(hintKey(offer), "on") === "off" ? null : offer;
   for (const el of document.querySelectorAll(".install")) {
     el.innerHTML = kind ? installHTML(kind) : "";
     el.classList.toggle("hidden", !kind);
@@ -89,7 +91,10 @@ function renderInstall() {
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; renderInstall(); });
 window.addEventListener("appinstalled", () => { installPrompt = null; store.set("installHint", "off"); renderInstall(); });
 document.addEventListener("click", async (e) => {
-  if (e.target.closest("[data-install-x]")) { store.set("installHint", "off"); renderInstall(); return; }
+  if (e.target.closest("[data-install-x]")) {
+    store.set(hintKey(e.target.closest(".install").querySelector("[data-store]") ? "appstore" : null), "off");
+    renderInstall(); return;
+  }
   if (e.target.closest("[data-install]") && installPrompt) {
     const p = installPrompt;
     installPrompt = null;                           // a prompt can only be used once
@@ -118,6 +123,7 @@ async function boot() {
   setCommentary(CONFIG.commentary);
   applyTheme();
   renderInstall();
+  if (isNativeApp()) document.querySelectorAll(".web-only").forEach((el) => el.remove());   // no App Store link inside the app
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     watchForUpdates();
     navigator.serviceWorker.register("sw.js").catch(() => {});

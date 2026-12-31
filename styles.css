@@ -354,6 +354,7 @@ h1 { font-size: clamp(22px, 3.4vw, 38px); line-height: 1.08; margin: 6px 0 0; le
 .install .arr { color: var(--muted); }
 .install .inst-go { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 16px; border-radius: 999px; border: 0; background: #f2f2ee; color: #0a0e0c; font: inherit; cursor: pointer; }
 .install .inst-go b { color: #0a0e0c; }
+.install a.inst-go { text-decoration: none; }
 .install .inst-go span { color: #4a564f; font-size: 12.5px; }
 .install .inst-x { width: 34px; height: 34px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; }
 .rotate .install { margin-top: 18px; max-width: 94vw; gap: 6px; font-size: 13px; }
